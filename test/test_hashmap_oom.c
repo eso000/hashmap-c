@@ -51,8 +51,8 @@ static void check_set_new_item_failures(void) {
     for (long index = 0;; ++index) {
         hashmap_t map;
         assert(create_map(&map, 16, fnv1a64) == 0);
-
         fail_alloc_arm(index);
+
         int rc = set(&map, (const uint8_t *)key, (int)strlen(key), &value);
         int triggered = fail_alloc_triggered();
         fail_alloc_disarm();

@@ -17,8 +17,6 @@ static int compare_bytes(const uint8_t *data_a, int len_a, const uint8_t *data_b
 
 static ListItem_t* newItem(uint8_t const *key,int keylen, void *val){
         
-    if(keylen < 0 || key == NULL)
-        return NULL;
     size_t key_size = keylen > 0 ? (size_t)keylen : 1;
     uint8_t* key_tmp = (uint8_t*) malloc(key_size);
     if (key_tmp == NULL)

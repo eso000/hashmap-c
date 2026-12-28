@@ -32,14 +32,17 @@ san:
 cov:
 	rm -rf build/cov *.gcov
 	mkdir -p build/cov
-	$(CC) $(COVFLAGS) src/fnv.c test/test_fnv.c -o build/cov/test_fnv
-	$(CC) $(COVFLAGS) src/fnv.c src/hashmap.c test/test_hashmap.c -o build/cov/test_hashmap
-	$(CC) $(COVFLAGS) src/fnv.c src/hashmap.c test/test_hashmap_oom.c test/fail_alloc.c $(WRAP_ALLOC) -o build/cov/test_hashmap_oom
+	$(CC) $(COVFLAGS) -c src/fnv.c -o build/cov/fnv.o
+	$(CC) $(COVFLAGS) -c src/hashmap.c -o build/cov/hashmap.o
+	$(CC) $(COVFLAGS) -c test/fail_alloc.c -o build/cov/fail_alloc.o
+	$(CC) $(COVFLAGS) build/cov/fnv.o test/test_fnv.c -o build/cov/test_fnv
+	$(CC) $(COVFLAGS) build/cov/fnv.o build/cov/hashmap.o test/test_hashmap.c -o build/cov/test_hashmap
+	$(CC) $(COVFLAGS) build/cov/fnv.o build/cov/hashmap.o build/cov/fail_alloc.o test/test_hashmap_oom.c $(WRAP_ALLOC) -o build/cov/test_hashmap_oom
 	./build/cov/test_fnv
 	./build/cov/test_hashmap
 	./build/cov/test_hashmap_oom
-	gcov -o build/cov/test_fnv-fnv src/fnv.c
-	gcov -o build/cov/test_hashmap-hashmap src/hashmap.c
+	gcov -o build/cov src/fnv.c
+	gcov -o build/cov src/hashmap.c
 
 clean:
 	rm -rf build a.out *.gcov
