@@ -5,16 +5,16 @@
 #include <stdint.h>
 
 typedef struct ListItem {
-  void *val;
-  uint8_t *key;
-  size_t keylen;
-  struct ListItem *next;
+    void *val;
+    uint8_t *key;
+    size_t keylen;
+    struct ListItem *next;
 } ListItem_t;
 
 typedef struct hashmap {
-  uint64_t (*hashfunction)(const uint8_t *data, size_t len);
-  size_t size;
-  ListItem_t **cache;
+    uint64_t (*hashfunction)(const uint8_t *data, size_t len);
+    size_t size;
+    ListItem_t **cache;
 } hashmap_t;
 
 /* Error codes for hashmap_create and hashmap_set:

@@ -11,12 +11,12 @@
 
 static int g_fails = 0;
 
-#define CHECK(cond, name)                                                      \
-  do {                                                                         \
-    if (!(cond)) {                                                             \
-      printf("FAIL: %s\n", (name));                                            \
-      ++g_fails;                                                               \
-    }                                                                          \
-  } while (0)
+#define CHECK(cond, name)                                                                          \
+    do {                                                                                           \
+        if (!(cond)) {                                                                             \
+            printf("FAIL: %s\n", (name));                                                          \
+            ++g_fails;                                                                             \
+        }                                                                                          \
+    } while (0)
 
 #endif

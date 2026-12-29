@@ -2,3 +2,8 @@ tags
 
 build
 *.gcov
+
+# Editor and tooling droppings.
+*.swp
+*.swo
+*~

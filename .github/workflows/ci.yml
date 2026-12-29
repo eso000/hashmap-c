@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test (${{ matrix.cc }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and run tests
+        run: make CC="${{ matrix.cc }}" test
+
+  san:
+    name: Sanitizers (${{ matrix.cc }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v4
+      # The OOM suite wraps malloc via --wrap, which is fragile under ASan;
+      # it is covered by the plain test job above.
+      - name: Build and run unit tests under ASan/UBSan
+        run: |
+          mkdir -p build
+          CFLAGS="-std=c11 -O1 -g -Iinclude -Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer"
+          ${{ matrix.cc }} $CFLAGS src/fnv.c tests/test_fnv.c -o build/san_test_fnv
+          ${{ matrix.cc }} $CFLAGS src/fnv.c src/hashmap.c tests/test_hashmap.c -o build/san_test_hashmap
+          ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 \
+            UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./build/san_test_fnv
+          ASAN_OPTIONS=detect_leaks=1:abort_on_error=1 \
+            UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 ./build/san_test_hashmap
+
+  cov:
+    name: Coverage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run coverage
+        run: make cov
+
+  format:
+    name: Formatting (clang-format)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang-format
+        run: sudo apt-get update && sudo apt-get install -y clang-format
+      - name: Check formatting
+        run: make format-check
