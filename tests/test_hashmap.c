@@ -50,7 +50,7 @@ static void test_function(size_t size) {
     hashmap_free(&map);
 }
 
-static void test_has_function() {
+static void test_has_function(void) {
     hashmap_t map = {0};
 
     if (hashmap_create(&map, 1, fnv1a64) != 0) {
