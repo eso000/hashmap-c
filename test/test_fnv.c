@@ -24,21 +24,20 @@ struct kat_vector vectors[] = {
 
 int main(void) {
   size_t vec_len = sizeof(vectors) / sizeof(vectors[0]);
-  char label[128];
 
   for (size_t i = 0; i < vec_len; ++i) {
     CHECK(fnv1a32((uint8_t *)vectors[i].input, vectors[i].len) ==
               vectors[i].fnv1a32,
-          label);
+          "fnv1a32 known-answer vector");
     CHECK(fnv1a64((uint8_t *)vectors[i].input, vectors[i].len) ==
               vectors[i].fnv1a64,
-          label);
+          "fnv1a64 known-answer vector");
     CHECK(fnv132((uint8_t *)vectors[i].input, vectors[i].len) ==
               vectors[i].fnv132,
-          label);
+          "fnv132 known-answer vector");
     CHECK(fnv164((uint8_t *)vectors[i].input, vectors[i].len) ==
               vectors[i].fnv164,
-          label);
+          "fnv164 known-answer vector");
   }
 
   printf("\n%d test(s) failed\n", g_fails);
