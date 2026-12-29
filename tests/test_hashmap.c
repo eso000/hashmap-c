@@ -124,7 +124,7 @@ static void test_length_zero(void) {
 }
 
 static void test_create_map_invalid(void) {
-    hashmap_t map;
+    hashmap_t map = {0};
     CHECK(hashmap_create(NULL, 16, fnv1a64) == 1, "create_map with NULL map returns 1");
     CHECK(hashmap_create(&map, 0, fnv1a64) == 1, "create_map with size 0 returns 1");
     CHECK(map.size == 0 && map.cache == NULL, "failed create_map leaves map inert");
