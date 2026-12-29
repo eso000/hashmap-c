@@ -1,11 +1,11 @@
-#include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
+#include "fail_alloc.h"
 #include "fnv.h"
 #include "hashmap.h"
-#include "fail_alloc.h"
+#include "testutil.h"
 
 /*
  * Each operation performs a small, fixed number of allocations. Fail each one
@@ -14,70 +14,80 @@
  */
 
 static void check_create_map_failures(void) {
-    long live_before = fail_alloc_live();
+  long live_before = fail_alloc_live();
+  char label[128];
 
-    for (long index = 0;; ++index) {
-        hashmap_t map;
-        memset(&map, 0xff, sizeof(map));
+  for (long index = 0;; ++index) {
+    hashmap_t map;
+    memset(&map, 0xff, sizeof(map));
 
-        fail_alloc_arm(index);
-        int rc = create_map(&map, 16, fnv1a64);
-        int triggered = fail_alloc_triggered();
-        fail_alloc_disarm();
+    fail_alloc_arm(index);
+    int rc = create_map(&map, 16, fnv1a64);
+    int triggered = fail_alloc_triggered();
+    fail_alloc_disarm();
 
-        if (!triggered) {
-            assert(rc == 0);
-            assert(map.cache != NULL);
-            assert(map.size == 16);
-            hashmap_free(&map);
-            assert(fail_alloc_live() == live_before);
-            return;
-        }
-
-        assert(rc == -1);
-        assert(map.size == 0);
-        assert(map.cache == NULL);
-        /* Failure must leave the map inert and safe to free. */
-        hashmap_free(&map);
-        assert(fail_alloc_live() == live_before);
+    if (!triggered) {
+      CHECK(rc == 0, "create_map disarmed: returns 0");
+      CHECK(map.cache != NULL && map.size == 16,
+            "create_map disarmed: map initialized");
+      hashmap_free(&map);
+      CHECK(fail_alloc_live() == live_before, "create_map disarmed: no leak");
+      return;
     }
+
+    CHECK(rc == -1, label);
+
+    CHECK(map.size == 0 && map.cache == NULL, label);
+
+    /* Failure must leave the map inert and safe to free. */
+    hashmap_free(&map);
+
+    CHECK(fail_alloc_live() == live_before, label);
+  }
 }
 
 static void check_set_new_item_failures(void) {
-    const char *key = "alpha";
-    int value = 42;
-    long live_before = fail_alloc_live();
+  const char *key = "alpha";
+  int value = 42;
+  long live_before = fail_alloc_live();
+  char label[128];
 
-    for (long index = 0;; ++index) {
-        hashmap_t map;
-        assert(create_map(&map, 16, fnv1a64) == 0);
-        fail_alloc_arm(index);
-
-        int rc = set(&map, (const uint8_t *)key, (int)strlen(key), &value);
-        int triggered = fail_alloc_triggered();
-        fail_alloc_disarm();
-
-        if (!triggered) {
-            assert(rc == 0);
-            int *got = get_key(&map, (const uint8_t *)key, (int)strlen(key));
-            assert(got != NULL && *got == 42);
-            hashmap_free(&map);
-            assert(fail_alloc_live() == live_before);
-            return;
-        }
-
-        assert(rc == -1);
-        /* A failed insert must not leave a partially-built entry behind. */
-        assert(get_key(&map, (const uint8_t *)key, (int)strlen(key)) == NULL);
-        hashmap_free(&map);
-        assert(fail_alloc_live() == live_before);
+  for (long index = 0;; ++index) {
+    hashmap_t map = {0};
+    if (create_map(&map, 16, fnv1a64) != 0) {
+      CHECK(0, "create_map succeeded for set OOM test setup");
+      return;
     }
+
+    fail_alloc_arm(index);
+    int rc = set(&map, (const uint8_t *)key, (int)strlen(key), &value);
+    int triggered = fail_alloc_triggered();
+    fail_alloc_disarm();
+
+    if (!triggered) {
+      CHECK(rc == 0, "set disarmed: returns 0");
+      int *got = get_key(&map, (const uint8_t *)key, (int)strlen(key));
+      CHECK(got != NULL && *got == 42, "set disarmed: key retrievable");
+      hashmap_free(&map);
+      CHECK(fail_alloc_live() == live_before, "set disarmed: no leak");
+      return;
+    }
+
+    CHECK(rc == -1, label);
+
+    /* A failed insert must not leave a partially-built entry behind. */
+    CHECK(get_key(&map, (const uint8_t *)key, (int)strlen(key)) == NULL, label);
+
+    hashmap_free(&map);
+
+    CHECK(fail_alloc_live() == live_before, label);
+  }
 }
 
 int main(void) {
-    check_create_map_failures();
-    check_set_new_item_failures();
+  check_create_map_failures();
+  check_set_new_item_failures();
 
-    printf("All hashmap OOM tests passed!\n");
-    return 0;
+  printf("\n%d test(s) failed\n", g_fails);
+  return g_fails ? 1 : 0;
 }

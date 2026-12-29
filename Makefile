@@ -46,3 +46,13 @@ cov:
 
 clean:
 	rm -rf build a.out *.gcov
+
+FORMAT_DIRS := src include test
+FORMAT_FILES := $(shell find $(FORMAT_DIRS) -type f \( -name '*.c' -o -name '*.h' \) 2>/dev/null)
+
+
+format:
+	clang-format -i $(FORMAT_FILES)
+
+format-check:
+	clang-format --dry-run --Werror $(FORMAT_FILES)
